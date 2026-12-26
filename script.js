@@ -219,6 +219,28 @@ function renderSummary(items) {
   summaryTop.textContent = summary.topCategory;
 }
 
+function deleteExpense(id) {
+  const item = expenses.find(function (entry) {
+    return entry.id === id;
+  });
+  if (!item) {
+    return false;
+  }
+
+  const confirmed = confirm(
+    'Delete "' + item.description + '" (' + formatPaise(item.amountPaise) + ")?"
+  );
+  if (!confirmed) {
+    return false;
+  }
+
+  expenses = expenses.filter(function (entry) {
+    return entry.id !== id;
+  });
+  render();
+  return true;
+}
+
 function render() {
   const sorted = sortExpenses(expenses);
   renderSummary(sorted);
@@ -266,7 +288,16 @@ function render() {
     amount.className = "expense-amount";
     amount.textContent = formatPaise(item.amountPaise);
 
+    const deleteBtn = document.createElement("button");
+    deleteBtn.type = "button";
+    deleteBtn.className = "btn-delete";
+    deleteBtn.textContent = "Delete";
+    deleteBtn.addEventListener("click", function () {
+      deleteExpense(item.id);
+    });
+
     actions.appendChild(amount);
+    actions.appendChild(deleteBtn);
 
     li.appendChild(info);
     li.appendChild(actions);
