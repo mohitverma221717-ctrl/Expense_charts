@@ -18,6 +18,7 @@ const formError = document.getElementById("form-error");
 const summaryTotal = document.getElementById("summary-total");
 const summaryCount = document.getElementById("summary-count");
 const summaryTop = document.getElementById("summary-top");
+const chartCanvas = document.getElementById("category-chart");
 const emptyMessage = document.getElementById("empty-message");
 const expenseList = document.getElementById("expense-list");
 
@@ -343,9 +344,108 @@ function deleteExpense(id) {
   return true;
 }
 
+function calculateBarLayout(totalsByCategory, canvasWidth, canvasHeight) {
+  const paddingTop = 36;
+  const paddingRight = 24;
+  const paddingBottom = 42;
+  const paddingLeft = 24;
+  const plotWidth = canvasWidth - paddingLeft - paddingRight;
+  const plotHeight = canvasHeight - paddingTop - paddingBottom;
+  const slotWidth = plotWidth / CATEGORIES.length;
+  const barWidth = Math.min(64, Math.floor(slotWidth * 0.62));
+
+  let maxPaise = 0;
+  CATEGORIES.forEach(function (cat) {
+    const value = totalsByCategory[cat.name] || 0;
+    if (value > maxPaise) {
+      maxPaise = value;
+    }
+  });
+
+  const bars = CATEGORIES.map(function (cat, index) {
+    const totalPaise = totalsByCategory[cat.name] || 0;
+    const height = maxPaise > 0 ? (totalPaise / maxPaise) * plotHeight : 0;
+    const x = Math.round(paddingLeft + index * slotWidth + (slotWidth - barWidth) / 2);
+    const y = paddingTop + (plotHeight - height);
+
+    return {
+      category: cat.name,
+      color: cat.color,
+      totalPaise: totalPaise,
+      x: x,
+      y: y,
+      width: barWidth,
+      height: height
+    };
+  });
+
+  return {
+    plotTop: paddingTop,
+    plotBottom: paddingTop + plotHeight,
+    plotLeft: paddingLeft,
+    plotRight: canvasWidth - paddingRight,
+    plotHeight: plotHeight,
+    maxPaise: maxPaise,
+    bars: bars
+  };
+}
+
+function drawChart(items) {
+  const ctx = chartCanvas.getContext("2d");
+  if (!ctx) {
+    return;
+  }
+
+  const width = chartCanvas.width;
+  const height = chartCanvas.height;
+  ctx.clearRect(0, 0, width, height);
+
+  const summary = computeSummary(items);
+  const layout = calculateBarLayout(summary.totalsByCategory, width, height);
+
+  if (items.length === 0 || layout.maxPaise === 0) {
+    ctx.fillStyle = "#6b7280";
+    ctx.font = "16px system-ui, -apple-system, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("No expenses to chart", width / 2, height / 2);
+    return;
+  }
+
+  // Draw baseline axis.
+  ctx.strokeStyle = "#d1d5db";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(layout.plotLeft, layout.plotBottom);
+  ctx.lineTo(layout.plotRight, layout.plotBottom);
+  ctx.stroke();
+
+  ctx.textAlign = "center";
+
+  layout.bars.forEach(function (bar) {
+    const centerX = bar.x + bar.width / 2;
+
+    if (bar.height > 0) {
+      ctx.fillStyle = bar.color;
+      ctx.fillRect(bar.x, bar.y, bar.width, bar.height);
+    }
+
+    ctx.fillStyle = "#111827";
+    ctx.font = "600 12px system-ui, -apple-system, sans-serif";
+    ctx.textBaseline = "bottom";
+    ctx.fillText(formatPaise(bar.totalPaise), centerX, bar.y - 6);
+
+    ctx.fillStyle = "#374151";
+    ctx.font = "12px system-ui, -apple-system, sans-serif";
+    ctx.textBaseline = "top";
+    ctx.fillText(bar.category, centerX, layout.plotBottom + 10);
+  });
+}
+
 function render() {
   const sorted = sortExpenses(expenses);
   renderSummary(sorted);
+  drawChart(sorted);
   expenseList.textContent = "";
 
   if (sorted.length === 0) {
