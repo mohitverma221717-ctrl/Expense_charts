@@ -19,6 +19,8 @@ const summaryTotal = document.getElementById("summary-total");
 const summaryCount = document.getElementById("summary-count");
 const summaryTop = document.getElementById("summary-top");
 const monthFilter = document.getElementById("month-filter");
+const exportBtn = document.getElementById("export-btn");
+const exportMessage = document.getElementById("export-message");
 const chartCanvas = document.getElementById("category-chart");
 const emptyMessage = document.getElementById("empty-message");
 const expenseList = document.getElementById("expense-list");
@@ -39,10 +41,14 @@ function getCategoryColor(categoryName) {
   return match ? match.color : "#4b5563";
 }
 
-function formatPaise(paise) {
+function formatPaisePlain(paise) {
   const rupees = Math.floor(paise / 100);
   const remainder = String(paise % 100).padStart(2, "0");
-  return "₹" + rupees + "." + remainder;
+  return rupees + "." + remainder;
+}
+
+function formatPaise(paise) {
+  return "₹" + formatPaisePlain(paise);
 }
 
 function sortExpenses(items) {
@@ -267,6 +273,7 @@ function handleFormSubmit(event) {
   }
 
   showFormError("");
+  showExportMessage("");
   descInput.value = "";
   amountInput.value = "";
   dateInput.value = getTodayString();
@@ -487,8 +494,68 @@ function getVisibleExpenses() {
   });
 }
 
+function showExportMessage(message) {
+  if (message) {
+    exportMessage.textContent = message;
+    exportMessage.hidden = false;
+  } else {
+    exportMessage.textContent = "";
+    exportMessage.hidden = true;
+  }
+}
+
+function escapeCsvCell(value) {
+  let text = String(value);
+  if (/^[=+\-@]/.test(text)) {
+    text = "'" + text;
+  }
+  if (/[",\r\n]/.test(text)) {
+    return '"' + text.replace(/"/g, '""') + '"';
+  }
+  return text;
+}
+
+function buildCsv(items) {
+  const rows = [["Date", "Description", "Category", "Amount"]];
+  items.forEach(function (item) {
+    rows.push([
+      item.date,
+      item.description,
+      item.category,
+      formatPaisePlain(item.amountPaise)
+    ]);
+  });
+
+  return rows
+    .map(function (row) {
+      return row.map(escapeCsvCell).join(",");
+    })
+    .join("\r\n");
+}
+
+function exportCsv() {
+  const visible = getVisibleExpenses();
+  if (visible.length === 0) {
+    showExportMessage("Nothing to export.");
+    return;
+  }
+
+  showExportMessage("");
+  const csv = buildCsv(visible);
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "expenses.csv";
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
+
 function handleMonthChange() {
   selectedMonth = monthFilter.value;
+  showExportMessage("");
   render();
 }
 
@@ -563,4 +630,5 @@ loadExpenses();
 dateInput.value = getTodayString();
 form.addEventListener("submit", handleFormSubmit);
 monthFilter.addEventListener("change", handleMonthChange);
+exportBtn.addEventListener("click", exportCsv);
 render();
