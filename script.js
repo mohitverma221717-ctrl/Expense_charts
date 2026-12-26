@@ -23,6 +23,8 @@ const expenseList = document.getElementById("expense-list");
 
 const MAX_DESC_LENGTH = 50;
 const MAX_AMOUNT_PAISE = 100000000;
+const STORAGE_KEY = "expense_tracker_items_v1";
+const NEXT_ID_KEY = "expense_tracker_next_id_v1";
 
 let expenses = [];
 let nextId = 1;
@@ -116,6 +118,104 @@ function showFormError(message) {
   }
 }
 
+function validateSavedExpense(raw, seenIds) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return null;
+  }
+
+  if (
+    typeof raw.id !== "number" ||
+    !Number.isSafeInteger(raw.id) ||
+    raw.id <= 0 ||
+    seenIds.has(raw.id)
+  ) {
+    return null;
+  }
+
+  if (typeof raw.description !== "string") {
+    return null;
+  }
+  const cleanDesc = raw.description.trim();
+  if (cleanDesc.length < 1 || cleanDesc.length > MAX_DESC_LENGTH) {
+    return null;
+  }
+
+  if (
+    typeof raw.amountPaise !== "number" ||
+    !Number.isSafeInteger(raw.amountPaise) ||
+    raw.amountPaise <= 0 ||
+    raw.amountPaise > MAX_AMOUNT_PAISE
+  ) {
+    return null;
+  }
+
+  if (!isValidCategory(raw.category)) {
+    return null;
+  }
+
+  if (!isValidDate(raw.date)) {
+    return null;
+  }
+
+  return {
+    id: raw.id,
+    description: cleanDesc,
+    amountPaise: raw.amountPaise,
+    category: raw.category,
+    date: raw.date
+  };
+}
+
+function saveExpenses() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(expenses));
+    localStorage.setItem(NEXT_ID_KEY, String(nextId));
+  } catch (err) {
+    // Ignore storage quota or access errors so the app keeps working.
+  }
+}
+
+function loadExpenses() {
+  let loaded = [];
+  let maxId = 0;
+
+  try {
+    const rawText = localStorage.getItem(STORAGE_KEY);
+    if (rawText) {
+      const parsed = JSON.parse(rawText);
+      if (Array.isArray(parsed)) {
+        const seenIds = new Set();
+        parsed.forEach(function (entry) {
+          const valid = validateSavedExpense(entry, seenIds);
+          if (valid) {
+            seenIds.add(valid.id);
+            loaded.push(valid);
+            if (valid.id > maxId) {
+              maxId = valid.id;
+            }
+          }
+        });
+      }
+    }
+  } catch (err) {
+    loaded = [];
+    maxId = 0;
+  }
+
+  let storedNextId = 1;
+  try {
+    const rawNextId = Number(localStorage.getItem(NEXT_ID_KEY));
+    if (Number.isSafeInteger(rawNextId) && rawNextId > 0) {
+      storedNextId = rawNextId;
+    }
+  } catch (err) {
+    storedNextId = 1;
+  }
+
+  expenses = loaded;
+  nextId = Math.max(storedNextId, maxId + 1, 1);
+}
+
 function addExpense(desc, amountText, category, date) {
   const cleanDesc = typeof desc === "string" ? desc.trim() : "";
   if (cleanDesc.length < 1 || cleanDesc.length > MAX_DESC_LENGTH) {
@@ -144,6 +244,7 @@ function addExpense(desc, amountText, category, date) {
   });
   nextId += 1;
 
+  saveExpenses();
   render();
   return "";
 }
@@ -237,6 +338,7 @@ function deleteExpense(id) {
   expenses = expenses.filter(function (entry) {
     return entry.id !== id;
   });
+  saveExpenses();
   render();
   return true;
 }
@@ -306,6 +408,7 @@ function render() {
 }
 
 populateCategories();
+loadExpenses();
 dateInput.value = getTodayString();
 form.addEventListener("submit", handleFormSubmit);
 render();
