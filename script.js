@@ -15,6 +15,9 @@ const amountInput = document.getElementById("amount-input");
 const categorySelect = document.getElementById("category-select");
 const dateInput = document.getElementById("date-input");
 const formError = document.getElementById("form-error");
+const summaryTotal = document.getElementById("summary-total");
+const summaryCount = document.getElementById("summary-count");
+const summaryTop = document.getElementById("summary-top");
 const emptyMessage = document.getElementById("empty-message");
 const expenseList = document.getElementById("expense-list");
 
@@ -176,8 +179,49 @@ function populateCategories() {
   });
 }
 
+function computeSummary(items) {
+  let totalPaise = 0;
+  const totalsByCategory = {};
+
+  CATEGORIES.forEach(function (cat) {
+    totalsByCategory[cat.name] = 0;
+  });
+
+  items.forEach(function (item) {
+    totalPaise += item.amountPaise;
+    totalsByCategory[item.category] =
+      (totalsByCategory[item.category] || 0) + item.amountPaise;
+  });
+
+  let topCategory = "-";
+  let highestPaise = 0;
+
+  CATEGORIES.forEach(function (cat) {
+    const value = totalsByCategory[cat.name];
+    if (value > highestPaise) {
+      highestPaise = value;
+      topCategory = cat.name;
+    }
+  });
+
+  return {
+    totalPaise: totalPaise,
+    count: items.length,
+    topCategory: topCategory,
+    totalsByCategory: totalsByCategory
+  };
+}
+
+function renderSummary(items) {
+  const summary = computeSummary(items);
+  summaryTotal.textContent = formatPaise(summary.totalPaise);
+  summaryCount.textContent = String(summary.count);
+  summaryTop.textContent = summary.topCategory;
+}
+
 function render() {
   const sorted = sortExpenses(expenses);
+  renderSummary(sorted);
   expenseList.textContent = "";
 
   if (sorted.length === 0) {
