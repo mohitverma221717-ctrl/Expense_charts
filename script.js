@@ -18,6 +18,7 @@ const formError = document.getElementById("form-error");
 const summaryTotal = document.getElementById("summary-total");
 const summaryCount = document.getElementById("summary-count");
 const summaryTop = document.getElementById("summary-top");
+const monthFilter = document.getElementById("month-filter");
 const chartCanvas = document.getElementById("category-chart");
 const emptyMessage = document.getElementById("empty-message");
 const expenseList = document.getElementById("expense-list");
@@ -29,6 +30,7 @@ const NEXT_ID_KEY = "expense_tracker_next_id_v1";
 
 let expenses = [];
 let nextId = 1;
+let selectedMonth = "all";
 
 function getCategoryColor(categoryName) {
   const match = CATEGORIES.find(function (cat) {
@@ -442,20 +444,69 @@ function drawChart(items) {
   });
 }
 
-function render() {
+function getAvailableMonths(items) {
+  const monthSet = new Set();
+  items.forEach(function (item) {
+    monthSet.add(item.date.slice(0, 7));
+  });
+  return Array.from(monthSet).sort(function (a, b) {
+    return a < b ? 1 : -1;
+  });
+}
+
+function updateMonthFilterOptions() {
+  const months = getAvailableMonths(expenses);
+  if (selectedMonth !== "all" && months.indexOf(selectedMonth) === -1) {
+    selectedMonth = "all";
+  }
+
+  monthFilter.textContent = "";
+
+  const allOption = document.createElement("option");
+  allOption.value = "all";
+  allOption.textContent = "All months";
+  monthFilter.appendChild(allOption);
+
+  months.forEach(function (month) {
+    const option = document.createElement("option");
+    option.value = month;
+    option.textContent = month;
+    monthFilter.appendChild(option);
+  });
+
+  monthFilter.value = selectedMonth;
+}
+
+function getVisibleExpenses() {
   const sorted = sortExpenses(expenses);
-  renderSummary(sorted);
-  drawChart(sorted);
+  if (selectedMonth === "all") {
+    return sorted;
+  }
+  return sorted.filter(function (item) {
+    return item.date.slice(0, 7) === selectedMonth;
+  });
+}
+
+function handleMonthChange() {
+  selectedMonth = monthFilter.value;
+  render();
+}
+
+function render() {
+  updateMonthFilterOptions();
+  const visible = getVisibleExpenses();
+  renderSummary(visible);
+  drawChart(visible);
   expenseList.textContent = "";
 
-  if (sorted.length === 0) {
+  if (visible.length === 0) {
     emptyMessage.hidden = false;
     return;
   }
 
   emptyMessage.hidden = true;
 
-  sorted.forEach(function (item) {
+  visible.forEach(function (item) {
     const li = document.createElement("li");
     li.className = "expense-item";
 
@@ -511,4 +562,5 @@ populateCategories();
 loadExpenses();
 dateInput.value = getTodayString();
 form.addEventListener("submit", handleFormSubmit);
+monthFilter.addEventListener("change", handleMonthChange);
 render();
