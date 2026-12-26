@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Expense Tracker with Charts</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="container">
+    <header class="page-header">
+      <h1>Expense Tracker with Charts</h1>
+      <p class="subtitle">Track your spending in rupees by category and month.</p>
+    </header>
+
+    <section class="card" aria-labelledby="add-heading">
+      <h2 id="add-heading">Add Expense</h2>
+      <form id="expense-form" class="expense-form" novalidate>
+        <div class="field field-wide">
+          <label for="desc-input">Description</label>
+          <input type="text" id="desc-input" name="description" placeholder="e.g. Canteen lunch">
+        </div>
+
+        <div class="field">
+          <label for="amount-input">Amount (₹)</label>
+          <input type="text" id="amount-input" name="amount" inputmode="decimal" placeholder="e.g. 120.50">
+        </div>
+
+        <div class="field">
+          <label for="category-select">Category</label>
+          <select id="category-select" name="category"></select>
+        </div>
+
+        <div class="field">
+          <label for="date-input">Date</label>
+          <input type="date" id="date-input" name="date">
+        </div>
+
+        <div class="field field-submit">
+          <button type="submit" id="add-btn">Add</button>
+        </div>
+      </form>
+      <p id="form-error" class="error-message" role="alert" hidden></p>
+    </section>
+
+    <section class="summary-grid" aria-label="Spending summary">
+      <div class="card summary-box">
+        <span class="summary-label">Total spent</span>
+        <strong id="summary-total" class="summary-value">₹0.00</strong>
+      </div>
+      <div class="card summary-box">
+        <span class="summary-label">Number of expenses</span>
+        <strong id="summary-count" class="summary-value">0</strong>
+      </div>
+      <div class="card summary-box">
+        <span class="summary-label">Top category</span>
+        <strong id="summary-top" class="summary-value">-</strong>
+      </div>
+    </section>
+
+    <section class="card controls-card" aria-label="Filter and export">
+      <div class="controls-row">
+        <div class="filter-group">
+          <label for="month-filter">Month</label>
+          <select id="month-filter">
+            <option value="all">All months</option>
+          </select>
+        </div>
+        <button type="button" id="export-btn" class="btn-secondary">Export CSV</button>
+      </div>
+      <p id="export-message" class="status-message" role="status" hidden></p>
+    </section>
+
+    <section class="card" aria-labelledby="chart-heading">
+      <h2 id="chart-heading">Spending by Category</h2>
+      <div class="chart-wrap">
+        <canvas id="category-chart" width="700" height="300" aria-label="Bar chart showing spending by category"></canvas>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="list-heading">
+      <h2 id="list-heading">Expenses</h2>
+      <p id="empty-message" class="empty-message">No expenses yet</p>
+      <ul id="expense-list" class="expense-list"></ul>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
